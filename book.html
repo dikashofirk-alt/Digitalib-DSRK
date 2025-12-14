@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Book</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* Reset dan Font */
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif}
+body{background:linear-gradient(135deg,#667eea,#764ba2);min-height:100vh;padding:20px}
+/* Tata Letak Umum */
+h1{text-align:center;color:#fff;margin-bottom:15px}
+.hidden{display:none} 
+.app{max-width:1200px;margin:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.2)}
+/* Navigasi */
+nav{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap}
+nav button{flex:1;padding:10px;border:none;border-radius:12px;background:#667eea;color:#fff;cursor:pointer;transition:background .3s}
+nav button.active{background:#764ba2}
+/* Bagian */
+.section{display:none;padding-top:10px}
+.section.active{display:block}
+/* Input/Kontrol */
+input,select,button{padding:10px;border-radius:10px;border:1px solid #ddd;font-size:.9rem;width:100%;}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:15px}
+.controls button{width:auto}
+/* Grid Buku (Diubah: minmax 180px) */
+.book-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+/* Kartu Buku (Diubah: padding 10px) */
+.book-card{background:#f7f7f7;border-radius:15px;padding:10px;position:relative;box-shadow:0 4px 8px rgba(0,0,0,.05);display:flex;flex-direction:column}
+/* Sampul (Diubah: tinggi 180px) */
+.book-cover{width:100px; height: 100px; object-fit: cover; border-radius:10px; margin-bottom:8px;}
+/* Detail (Diubah: font lebih kecil) */
+.title{font-weight:600;font-size:1.05rem;margin-bottom:3px}
+.author{font-size:.8rem;color:#666;margin-bottom:2px}
+.cat{font-size:.7rem;color:#764ba2;margin-bottom:3px}
+.desc{font-size:.75rem;color:#444;height:35px;overflow:hidden;text-overflow:ellipsis;flex-grow: 1;}
+.actions{margin-top:8px;display:flex;gap:5px; margin-top: auto;}
+.actions button{font-size:.65rem;border:none;border-radius:6px;color:#fff;padding:6px}
+.borrow{background:#27ae60}
+.return{background:#d12e1c}
+/* Daftar Pinjam & Laporan */
+#borrowList li, #reportList li, #userList li {
+    list-style-type:none;padding:10px;border-bottom:1px solid #eee; 
+}
+#borrowList li {display:flex;justify-content:space-between;align-items:center}
+#reportList li, #userList li {display:block;}
+#reportList li p {margin: 5px 0;}
+#userList li {display: flex; justify-content: space-between; align-items: center;}
+
+/* Footer */
+footer{text-align:center;margin-top:20px;font-size:.75rem;color:#aaa}
+/* MODAL OVERLAY (Diubah: Ukuran Kecil) */
+#modal {
+    position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:100;
+    display:flex;align-items:center;justify-content:center
+}
+#modal.hidden {
+    display: none !important; 
+}
+#modal > div { 
+    background:#fff;
+    padding:20px; 
+    border-radius:15px;
+    max-width:350px; /* Ukuran Modal Diperkecil */
+    width:90%;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);
+    text-align:center;
+}
+</style>
+</head>
+<body>
+<h1>📚 Perpustakaan Digital Sekolah (FINAL)</h1>
+
+<div class="app" id="loginBox">
+  <h3>Login</h3><br>
+  <input id="username" placeholder="Username"><br><br>
+  <input id="password" type="password" placeholder="Password"><br><br>
+  <select id="kelas">
+    <option value="">Pilih Kelas</option>
+    <option>X IPA 1</option><option>X IPA 2</option>
+    <option>XI IPA</option><option>XII IPA</option>
+    <option>X IPS 1</option><option>XI IPS</option>
+  </select><br><br>
+  <button onclick="login()">Login</button>
+  <p style="font-size:.8rem;margin-top:15px;text-align:center;color:#666">
+    **AKUN UJI COBA**<br>
+    Admin: `admin` / `123` | Siswa: `budi` / `123` (Pilih Kelas)
+  </p>
+</div>
+
+<div class="app hidden" id="mainApp">
+<nav>
+  <button id="nav-cari" class="active" onclick="show('cari')">🔍 Cari Buku</button>
+  <button id="nav-pinjam" onclick="show('pinjam')">📚 Peminjaman Saya</button>
+  <button id="nav-laporan" onclick="show('laporan')">📊 Laporan Peminjaman</button>
+  <button id="nav-tambah" onclick="show('tambah')">➕ Tambah Buku</button>
+  <button id="nav-kelola-akun" onclick="show('kelola-akun')">👤 Kelola Akun</button>
+  <button onclick="logout()">🚪 Logout</button>
+</nav>
+
+<div id="cari" class="section active">
+  <input id="search" placeholder="Cari judul atau penulis buku..." style="width:calc(100% - 70px);margin-right:10px">
+  <button onclick="doSearch()" style="width:60px">Cari</button>
+  <div class="book-grid" id="grid" style="margin-top:15px"></div>
+</div>
+
+<div id="pinjam" class="section">
+  <h4>Buku Sedang Dipinjam Oleh Anda:</h4><br>
+  <ul id="borrowList"></ul>
+</div>
+
+<div id="laporan" class="section">
+    <h4>Daftar Peminjaman Global</h4><br>
+    <ul id="reportList"></ul>
+</div>
+
+<div id="tambah" class="section">
+  <h4>Tambah Buku Baru</h4><br>
+  <div class="controls">
+    <input id="title" placeholder="Judul" required>
+    <input id="author" placeholder="Penulis" required>
+    <select id="category">
+        <option>Fiksi</option><option>Pendidikan</option>
+        <option>Sains</option><option>Sejarah</option>
+    </select>
+    <select id="rack">
+        <option>Rak A</option><option>Rak B</option>
+        <option>Rak C</option><option>Rak D</option>
+    </select>
+    <input id="desc" placeholder="Deskripsi Singkat">
+    <input id="coverUrl" placeholder="URL Sampul Buku (Opsional)">
+    <input id="stock" type="number" min="0" value="1" placeholder="Stok Awal" required> 
+    <button onclick="addBook()">Simpan Buku</button>
+  </div>
+</div>
+
+<div id="kelola-akun" class="section">
+    <h4>Tambah Anggota Baru (Siswa)</h4><br>
+    <div class="controls" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+        <input id="newUsername" placeholder="Username Siswa" required>
+        <input id="newPassword" type="password" placeholder="Password Awal" required>
+        <select id="newKelas">
+            <option value="">Pilih Kelas</option>
+            <option>X IPA 1</option><option>X IPA 2</option>
+            <option>XI IPA</option><option>XII IPA</option>
+            <option>X IPS 1</option><option>XI IPS</option>
+        </select>
+        <button onclick="addStudentAccount()" style="background:#27ae60; color:white; width: auto;">Tambah Siswa</button>
+    </div>
+    
+    <h4 style="margin-top: 20px;">Kelola Akun Siswa Terdaftar</h4><br>
+    <ul id="userList"></ul>
+</div>
+
+<footer>Final Version • CRUD • Stok & Akun Management</footer>
+
+<div id="modal" class="hidden">
+  <div>
+    
+    <div id="viewMode">
+      <img id="mCover" class="book-cover" style="height: auto; margin-bottom: 15px;">
+      <h3 id="mTitle" style="color:#667eea"></h3><hr style="margin:10px 0;border:0;border-top:1px solid #eee">
+      <p id="mAuthor" style="font-size:.9rem;margin-bottom:5px;text-align: left;"></p>
+      <p id="mCat" style="font-size:.9rem;color:#764ba2;margin-bottom:10px;text-align: left;"></p>
+      <p id="mDesc" style="font-size:.85rem;line-height:1.4;text-align: left;"></p><br>
+      
+      <button id="editBtn" class="borrow" style="width: auto; margin-right: 10px; display: none;">Edit</button>
+      <button onclick="document.getElementById('modal').classList.add('hidden')" style="background:#ccc;color:#333;width:auto">Tutup</button>
+    </div>
+
+    <div id="editMode" class="hidden" style="text-align: left;">
+      <h3 style="margin-bottom: 10px;">Edit Buku</h3>
+      <input id="editTitle" placeholder="Judul"><br><br>
+      <input id="editAuthor" placeholder="Penulis"><br><br>
+      <select id="editCategory"><option>Fiksi</option><option>Pendidikan</option><option>Sains</option><option>Sejarah</option></select><br><br>
+      <input id="editDesc" placeholder="Deskripsi Singkat"><br><br>
+      <input id="editCoverUrl" placeholder="URL Sampul Buku"><br><br>
+      <input id="editStock" type="number" min="0" placeholder="Stok Buku"><br><br>
+      
+      <button id="saveEditBtn" class="borrow" style="width: auto; margin-right: 10px;">Simpan</button>
+      <button onclick="document.getElementById('editMode').classList.add('hidden'); document.getElementById('viewMode').classList.remove('hidden');" style="background:#ccc;color:#333;width:auto">Batal</button>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+/* ===== DATA AWAL DAN INISIALISASI ===== */
+const DEFAULT_COVER = 'https://via.placeholder.com/220x200?text=No+Cover'; 
+
+// Data Buku 
+const defaultBooks = [
+    {title: 'Laskar Pelangi', author: 'Andrea Hirata', category: 'Fiksi', rack: 'Rak A', desc: 'Kisah perjuangan 10 anak desa di Belitung.', cover: 'https://cdn.gramedia.com/uploads/items/9786020630732_Laskar-Pelangi.jpg', stock: 5},
+    {title: 'Fisika Dasar Jilid 1', author: 'Halliday & Resnick', category: 'Sains', rack: 'Rak B', desc: 'Materi mekanika dan termodinamika.', cover: DEFAULT_COVER, stock: 3},
+    {title: 'Sejarah Indonesia Modern', author: 'M.C. Ricklefs', category: 'Sejarah', rack: 'Rak C', desc: 'Kajian komprehensif sejarah sejak abad ke-13.', cover: DEFAULT_COVER, stock: 4},
+    {title: 'Matematika SMA Kelas X', author: 'Sukino', category: 'Pendidikan', rack: 'Rak D', desc: 'Buku wajib kurikulum matematika kelas X.', cover: DEFAULT_COVER, stock: 2},
+];
+
+let books = JSON.parse(localStorage.getItem('books'));
+if (!books || books.length === 0) {
+    books = defaultBooks;
+    localStorage.setItem('books', JSON.stringify(books));
+}
+
+// Data Akun 
+const defaultUsers = [
+    // Jika ingin ganti password admin, ubah '123' di baris ini
+    { username: 'admin', password: '123', role: 'admin', kelas: null }, 
+    { username: 'budi', password: '123', role: 'siswa', kelas: 'X IPA 1' },
+    { username: 'siti', password: '123', role: 'siswa', kelas: 'XI IPA' }
+];
+
+let users = JSON.parse(localStorage.getItem('users'));
+if (!users || users.length === 0) {
+    users = defaultUsers;
+    localStorage.setItem('users', JSON.stringify(users));
+} else {
+    // KODE TAMBAHAN UNTUK MEMASTIKAN PASSWORD ADMIN DEFAULT (DI ATAS) MENIMPA DATA LAMA
+    const adminIndex = users.findIndex(u => u.username === 'admin');
+    if (adminIndex !== -1) {
+        // Ganti '123' dengan password admin yang Anda tentukan di defaultUsers
+        users[adminIndex].password = defaultUsers.find(u => u.username === 'admin').password; 
+    }
+    localStorage.setItem('users', JSON.stringify(users));
+}
+
+let borrows = JSON.parse(localStorage.getItem('borrows')) || [];
+let currentUser = null;
+
+/* ===== PERSISTENSI DATA & AUTH ===== */
+function save(){
+    localStorage.setItem('books',JSON.stringify(books));
+    localStorage.setItem('borrows',JSON.stringify(borrows));
+    localStorage.setItem('users',JSON.stringify(users));
+}
+
+function login(){
+  const u=username.value.trim(); 
+  const p=password.value; 
+  const k=kelas.value;
+  
+  const userAccount = users.find(user => user.username === u && user.password === p);
+
+  if(!userAccount) return alert('Username atau Password salah!');
+  if(userAccount.role === 'siswa' && !k) return alert('Untuk siswa, wajib pilih kelas!');
+  
+  // Jika Siswa, update kelas di userAccount dan simpan ke localStorage
+  if (userAccount.role === 'siswa') {
+      const userIndex = users.findIndex(user => user.username === u);
+      if (userIndex !== -1 && users[userIndex].kelas !== k) {
+        users[userIndex].kelas = k;
+        save(); 
+      }
+  }
+
+  currentUser = {
+      name: userAccount.username, 
+      kelas: userAccount.kelas, 
+      role: userAccount.role 
+  };
+  
+  document.getElementById('modal').classList.add('hidden'); 
+  document.getElementById('loginBox').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  
+  const adminMenus = ['nav-tambah', 'nav-laporan', 'nav-kelola-akun'];
+  
+  adminMenus.forEach(id => {
+      const btn = document.getElementById(id);
+      if(currentUser.role === 'admin'){
+          btn.style.display='block';
+      } else {
+          btn.style.display='none';
+      }
+  });
+
+  render();
+  renderBorrow();
+  renderReport(); 
+  renderUserList(); 
+  show('cari'); 
+}
+
+function logout(){ currentUser = null; location.reload(); }
+
+/* ===== FUNGSI BUKU (CRUD) ===== */
+function render(filter=''){
+    grid.innerHTML='';
+    const filteredBooks = books.filter(b => 
+        b.title.toLowerCase().includes(filter.toLowerCase()) || 
+        b.author.toLowerCase().includes(filter.toLowerCase())
+    );
+    
+    if (filteredBooks.length === 0) {
+        grid.innerHTML = '<p style="text-align:center; color:#888;">Tidak ada buku yang cocok dengan kata kunci.</p>';
+        return;
+    }
+
+    filteredBooks.forEach((b,i)=>{
+        const isBorrowedByOthers = borrows.some(borrow => borrow.bookTitle === b.title && borrow.user !== currentUser.name);
+        const isBorrowedByUser = borrows.some(borrow => borrow.bookTitle === b.title && borrow.user === currentUser.name);
+        const coverUrl = b.cover && b.cover.startsWith('http') ? b.cover : DEFAULT_COVER;
+        
+        let stockInfo = `<div style="font-size:0.8rem; color:${b.stock > 0 ? '#27ae60' : '#c0392b'}; margin-bottom:5px;">Stok: ${b.stock}</div>`;
+
+        let actionsHtml = `<button onclick='viewBook(${i})' style="background:#555">Lihat</button>`;
+
+        if(currentUser.role === 'admin'){
+            actionsHtml += `<button class='return' onclick='deleteBook(${i})'>Hapus</button>`;
+        } else if (isBorrowedByUser) {
+             actionsHtml += `<button style="background:#f39c12" disabled>Dipinjam Anda</button>`;
+        } else if (b.stock > 0 && !isBorrowedByOthers){
+            actionsHtml += `<button class='borrow' onclick='borrow(${i})'>Pinjam</button>`;
+        } else if (isBorrowedByOthers) {
+            actionsHtml += `<button style="background:#f39c12" disabled>Dipinjam</button>`;
+        } else {
+            actionsHtml += `<button style="background:#c0392b" disabled>Habis</button>`;
+        }
+        
+        grid.innerHTML+=`<div class='book-card'>
+            <img src="${coverUrl}" alt="Sampul ${b.title}" class="book-cover">
+            <div class='title'>${b.title}</div>
+            <div class='author'>Penulis: ${b.author}</div>
+            <div class='cat'>${b.category} | Rak: ${b.rack}</div>
+            <div class='desc'>${b.desc}</div>
+            ${stockInfo}
+            <div class='actions'>
+                ${actionsHtml}
+            </div>
+        </div>`
+    });
+}
+
+function doSearch(){ render(search.value); }
+
+function addBook(){
+    const newStock = parseInt(document.getElementById('stock').value);
+    
+    const newBook = {
+        title: title.value.trim(), 
+        author: author.value.trim(), 
+        category: category.value, 
+        rack: rack.value, 
+        desc: desc.value.trim(),
+        cover: document.getElementById('coverUrl').value.trim(),
+        stock: isNaN(newStock) || newStock < 0 ? 1 : newStock 
+    };
+    
+    if (!newBook.title || !newBook.author) return alert('Judul dan Penulis wajib diisi!');
+
+    books.push(newBook);
+    save();
+    alert(`Buku "${newBook.title}" berhasil ditambahkan!`);
+    
+    title.value = ''; author.value = ''; desc.value = ''; document.getElementById('coverUrl').value = ''; document.getElementById('stock').value = 1;
+    
+    render(); 
+    show('cari'); 
+}
+
+function deleteBook(i){
+    if(currentUser.role !== 'admin') return; 
+    if(!confirm(`Yakin ingin menghapus buku "${books[i].title}"?`)) return;
+
+    const deletedTitle = books[i].title;
+    books.splice(i, 1);
+    borrows = borrows.filter(b => b.bookTitle !== deletedTitle); 
+
+    save();
+    alert('Buku berhasil dihapus.');
+    render();
+}
+
+/* ===== FUNGSI EDIT BUKU (UPDATE) ===== */
+
+function viewBook(i){
+    document.getElementById('editMode').classList.add('hidden');
+    document.getElementById('viewMode').classList.remove('hidden');
+    
+    const b = books[i];
+    
+    const mCover = document.getElementById('mCover');
+    mCover.src = b.cover && b.cover.startsWith('http') ? b.cover : DEFAULT_COVER;
+    mCover.alt = "Sampul " + b.title;
+
+    document.getElementById('mTitle').innerText = b.title;
+    document.getElementById('mAuthor').innerText = 'Penulis: ' + b.author;
+    document.getElementById('mCat').innerText = 'Kategori: ' + b.category + ' | Rak: ' + b.rack + ` | Stok: ${b.stock}`; 
+    document.getElementById('mDesc').innerText = b.desc;
+    
+    const editBtn = document.getElementById('editBtn');
+    if (currentUser && currentUser.role === 'admin') {
+        editBtn.style.display = 'inline-block';
+        editBtn.onclick = () => startEdit(i); 
+    } else {
+        editBtn.style.display = 'none';
+    }
+
+    document.getElementById('modal').classList.remove('hidden');
+}
+
+function startEdit(i){
+    const b = books[i];
+    
+    document.getElementById('viewMode').classList.add('hidden');
+    document.getElementById('editMode').classList.remove('hidden');
+
+    document.getElementById('editTitle').value = b.title;
+    document.getElementById('editAuthor').value = b.author;
+    document.getElementById('editCategory').value = b.category;
+    document.getElementById('editDesc').value = b.desc;
+    document.getElementById('editCoverUrl').value = b.cover || '';
+    
+    document.getElementById('editStock').value = b.stock; 
+    
+    document.getElementById('saveEditBtn').onclick = () => saveEdit(i);
+}
+
+function saveEdit(i){
+    const newTitle = document.getElementById('editTitle').value.trim();
+    const newAuthor = document.getElementById('editAuthor').value.trim();
+    const newCategory = document.getElementById('editCategory').value;
+    const newDesc = document.getElementById('editDesc').value.trim();
+    const newCover = document.getElementById('editCoverUrl').value.trim();
+    const newStock = parseInt(document.getElementById('editStock').value); 
+    
+    if (!newTitle || !newAuthor) return alert('Judul dan Penulis wajib diisi!');
+
+    books[i].title = newTitle;
+    books[i].author = newAuthor;
+    books[i].category = newCategory;
+    books[i].desc = newDesc;
+    books[i].cover = newCover;
+    books[i].stock = isNaN(newStock) || newStock < 0 ? 0 : newStock;
+    
+    save();
+    
+    document.getElementById('editMode').classList.add('hidden');
+    document.getElementById('modal').classList.add('hidden');
+    
+    render();
+    alert('Buku berhasil diperbarui!');
+}
+
+/* ===== FUNGSI PEMINJAMAN & LAPORAN ===== */
+
+function borrow(i){
+    if (currentUser.role === 'admin') return alert('Admin tidak bisa meminjam buku.');
+    const maxBorrow = 3; 
+    
+    if (borrows.filter(b => b.user === currentUser.name).length >= maxBorrow) {
+        return alert(`Anda sudah mencapai batas maksimal peminjaman (${maxBorrow} buku).`);
+    }
+    
+    if (books[i].stock <= 0) {
+        return alert('Maaf, stok buku ini sedang kosong.');
+    }
+    
+    const isAlreadyBorrowed = borrows.some(b => b.user === currentUser.name && b.bookTitle === books[i].title);
+    if (isAlreadyBorrowed) {
+        return alert('Anda sudah meminjam buku ini.');
+    }
+    
+    books[i].stock--; 
+
+    borrows.push({
+        user: currentUser.name, 
+        kelas: currentUser.kelas, 
+        bookTitle: books[i].title, 
+        date: new Date().toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'numeric'})
+    });
+    
+    save(); 
+    renderBorrow(); 
+    renderReport(); 
+    render(); 
+    alert(`Buku "${books[i].title}" berhasil dipinjam!`);
+}
+
+function renderBorrow(){
+    borrowList.innerHTML='';
+    const userBorrows = borrows.filter(b => b.user === currentUser.name);
+    if (userBorrows.length === 0) {
+        borrowList.innerHTML = '<li style="text-align:center;color:#666">Anda belum meminjam buku apa pun.</li>';
+        return;
+    }
+    userBorrows.forEach((b)=>{
+        const globalIndex = borrows.findIndex(item => item.user === b.user && item.bookTitle === b.bookTitle);
+        borrowList.innerHTML+=`<li>
+            <span>**${b.bookTitle}** (Dipinjam sejak: ${b.date})</span>
+            <button class='return' onclick='ret(${globalIndex})'>Kembalikan</button>
+        </li>`
+    });
+}
+
+function renderReport() {
+    const reportList = document.getElementById('reportList');
+    if (currentUser && currentUser.role !== 'admin') return;
+    
+    reportList.innerHTML = '';
+    
+    if (borrows.length === 0) {
+        reportList.innerHTML = '<li style="text-align:center;color:#666">Tidak ada buku yang sedang dipinjam saat ini.</li>';
+        return;
+    }
+
+    borrows.forEach(b => {
+        reportList.innerHTML += `<li style="justify-content: unset; display: block; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+            <p><strong>Buku:</strong> ${b.bookTitle}</p>
+            <p style="font-size: 0.9em; margin-left: 15px;">
+                Dipinjam oleh: ${b.user} (${b.kelas}) sejak ${b.date}
+            </p>
+        </li>`;
+    });
+}
+
+function ret(globalIndex){
+    const returnedBookTitle = borrows[globalIndex].bookTitle; 
+    
+    if(!confirm(`Yakin ingin mengembalikan buku "${returnedBookTitle}"?`)) return;
+    
+    const bookIndex = books.findIndex(b => b.title === returnedBookTitle);
+    if (bookIndex !== -1) {
+        books[bookIndex].stock++; 
+    }
+
+    borrows.splice(globalIndex,1);
+    save(); 
+    renderBorrow(); 
+    renderReport(); 
+    render(); 
+    alert('Buku berhasil dikembalikan. Terima kasih!');
+}
+
+/* ===== FUNGSI KELOLA AKUN (Admin) - MODIFIKASI LENGKAP ===== */
+
+function addStudentAccount() {
+    if (currentUser.role !== 'admin') return alert('Akses ditolak.');
+    
+    const u = document.getElementById('newUsername').value.trim();
+    const p = document.getElementById('newPassword').value.trim();
+    const k = document.getElementById('newKelas').value;
+
+    if (!u || !p || !k) return alert('Semua kolom wajib diisi untuk anggota baru.');
+    if (users.some(user => user.username === u)) return alert('Username sudah digunakan.');
+
+    const newUser = {
+        username: u,
+        password: p,
+        role: 'siswa',
+        kelas: k 
+    };
+
+    users.push(newUser);
+    save();
+
+    document.getElementById('newUsername').value = '';
+    document.getElementById('newPassword').value = '';
+    document.getElementById('newKelas').value = '';
+    
+    alert(`Akun siswa ${u} (Kelas ${k}) berhasil ditambahkan.`);
+    renderUserList(); 
+}
+
+function renderUserList() {
+    const userList = document.getElementById('userList');
+    if (currentUser && currentUser.role !== 'admin') return;
+
+    userList.innerHTML = '';
+    
+    const studentUsers = users.filter(user => user.role === 'siswa');
+
+    if (studentUsers.length === 0) {
+        userList.innerHTML = '<li style="text-align:center;color:#666">Belum ada akun siswa yang terdaftar.</li>';
+        return;
+    }
+
+    studentUsers.forEach(user => {
+        userList.innerHTML += `<li style="justify-content:space-between; display: flex; align-items: center; border-bottom: 1px solid #eee; padding: 10px;">
+            <span>
+                <strong>${user.username}</strong>
+                <span style="font-size: 0.9em; color: #667eea; margin-left: 10px;">(${user.kelas || 'Belum Ada Kelas'})</span>
+            </span>
+            <button onclick="promptEditUser('${user.username}', '${user.kelas}')" style="width: auto; background: #f39c12; padding: 5px 10px;">Edit</button>
+        </li>`;
+    });
+}
+
+function promptEditUser(targetUsername, currentKelas) {
+    const userIndex = users.findIndex(user => user.username === targetUsername);
+    if (userIndex === -1) return;
+    
+    const newPass = prompt(`Ganti Password untuk ${targetUsername}: (Kosongkan jika tidak ingin ganti)`);
+    const newKelas = prompt(`Ganti Kelas untuk ${targetUsername}: (Kelas Saat Ini: ${currentKelas})`);
+
+    let isUpdated = false;
+
+    // 1. Update Password
+    if (newPass !== null && newPass.trim() !== '') {
+        users[userIndex].password = newPass.trim();
+        isUpdated = true;
+    }
+
+    // 2. Update Kelas 
+    if (newKelas !== null && newKelas.trim() !== '' && newKelas.trim() !== users[userIndex].kelas) {
+        users[userIndex].kelas = newKelas.trim();
+        isUpdated = true;
+        
+        // Update kelas juga di borrows
+        borrows.filter(b => b.user === targetUsername).forEach(b => b.kelas = newKelas.trim());
+    }
+    
+    if (isUpdated) {
+        save();
+        alert(`Akun ${targetUsername} berhasil diperbarui.`);
+        renderUserList(); 
+        renderReport(); 
+    } else if (newPass !== null || newKelas !== null) {
+        alert('Tidak ada perubahan yang disimpan.');
+    }
+}
+
+
+/* ===== FUNGSI NAVIGASI ===== */
+function show(id){
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+    document.getElementById('nav-' + id).classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('loginBox').classList.remove('hidden');
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('modal').classList.add('hidden');
+});
+</script>
+</body>
+</html>
